@@ -1,0 +1,34 @@
+name: XingxiuUni
+options:
+  bundleIdPrefix: com.tianwanhu123
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  XingxiuUni:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: WebRoot
+        type: folder
+        buildPhase: resources
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: 星宿天象表
+        UILaunchStoryboardName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.tianwanhu123.xingxiuuni
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
