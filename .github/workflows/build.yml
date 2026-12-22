@@ -1,0 +1,52 @@
+name: Build unsigned IPA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Unzip latest web
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download webzip-20261222 --pattern web.zip --dir /tmp/webzipdl
+          mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web.zip -d /tmp/webzip
+          SRC=$(find /tmp/webzip -name index.html -print -quit | xargs dirname)
+          echo "SRC=$SRC"
+          ls "$SRC" | head -50
+          rsync -a --delete "$SRC"/ WebRoot/
+          ls WebRoot | head -50
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: xcodegen generate
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project XingxiuUni.xcodeproj -scheme XingxiuUni -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Verify WebRoot in app bundle
+        run: |
+          APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
+          echo "$APP"
+          ls "$APP"
+          test -f "$APP/WebRoot/index.html"
+          ls "$APP/WebRoot" | head -50
+      - name: Package IPA
+        run: |
+          APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -qry XingxiuUni-iOS-unsigned.ipa Payload
+          ls -lh XingxiuUni-iOS-unsigned.ipa
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: XingxiuUni-iOS-unsigned-ipa
+          path: XingxiuUni-iOS-unsigned.ipa
+          if-no-files-found: error
