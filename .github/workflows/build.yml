@@ -15,7 +15,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download webzip-20261223 --repo "$GITHUB_REPOSITORY" --pattern 'web-final.zip' --dir /tmp/webzipdl
+          gh release download webzip-20261223-final --repo "$GITHUB_REPOSITORY" --pattern 'web-final.zip' --dir /tmp/webzipdl
           ls -l /tmp/webzipdl/web-final.zip
           SIZE=$(stat -f%z /tmp/webzipdl/web-final.zip)
           echo "SIZE=$SIZE"
