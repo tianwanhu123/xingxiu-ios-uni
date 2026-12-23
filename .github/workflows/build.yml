@@ -19,10 +19,10 @@ jobs:
           ls -l /tmp/webzipdl/web-final.zip
           SIZE=$(stat -f%z /tmp/webzipdl/web-final.zip)
           echo "SIZE=$SIZE"
-          test "$SIZE" = "42595869"
+          test "$SIZE" = "42606025"
           MD5=$(md5 -q /tmp/webzipdl/web-final.zip)
           echo "MD5=$MD5"
-          test "$MD5" = "8910c2f0e63db085fb2ad89b18bd7652"
+          test "$MD5" = "325a9834c046310547244518b626e73b"
           rm -rf /tmp/webzip && mkdir -p /tmp/webzip
           unzip -q /tmp/webzipdl/web-final.zip -d /tmp/webzip
           ls -R /tmp/webzip | head -n 100
