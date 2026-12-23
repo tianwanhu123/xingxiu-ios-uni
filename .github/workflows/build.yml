@@ -15,9 +15,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download webzip-20261222 --pattern web.zip --dir /tmp/webzipdl
-          unzip -l /tmp/webzipdl/web.zip | head -100 || true
-          mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web.zip -d /tmp/webzip
+          gh release download webzip-20261222 --pattern web-new.zip --dir /tmp/webzipdl
+          unzip -l /tmp/webzipdl/web-new.zip | head -100 || true
+          mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web-new.zip -d /tmp/webzip
           ls -la /tmp/webzip
           find /tmp/webzip -maxdepth 3 | head -100 || true
           PROJECT_YML=$(find /tmp/webzip -maxdepth 3 -name project.yml -print -quit)
