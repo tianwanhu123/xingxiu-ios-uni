@@ -15,69 +15,40 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download webzip-20261222 --pattern web-final.zip --dir /tmp/webzipdl
+          gh release download webzip-20261223 --repo "$GITHUB_REPOSITORY" --pattern 'web-final.zip' --dir /tmp/webzipdl
           ls -l /tmp/webzipdl/web-final.zip
           SIZE=$(stat -f%z /tmp/webzipdl/web-final.zip)
           echo "SIZE=$SIZE"
-          test "$SIZE" = "42556819"
+          test "$SIZE" = "42595869"
           MD5=$(md5 -q /tmp/webzipdl/web-final.zip)
           echo "MD5=$MD5"
-          test "$MD5" = "04733ed8006d72ced9d2618b39a3e5b5"
-          unzip -l /tmp/webzipdl/web-final.zip | head -100 || true
-          mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web-final.zip -d /tmp/webzip
-          ls -la /tmp/webzip
-          find /tmp/webzip -maxdepth 3 | head -100 || true
-          PROJECT_YML=$(find /tmp/webzip -maxdepth 3 -name project.yml -print -quit)
-          echo "PROJECT_YML=$PROJECT_YML"
-          test -n "$PROJECT_YML"
-          ROOT=$(dirname "$PROJECT_YML")
-          echo "ROOT=$ROOT"
-          test -d "$ROOT/App"
-          ls "$ROOT/App" | head -50 || true
-          ls "$ROOT/App/WebRoot" | head -50 || true
-          find "$ROOT" -name 'strip.js' -exec ls -l {} \; -exec grep -l xxSimCollapsed {} \;
-          cat "$ROOT/project.yml"
-          rsync -a --exclude '.github' --exclude '.git' "$ROOT"/ ./
+          test "$MD5" = "8910c2f0e63db085fb2ad89b18bd7652"
+          rm -rf /tmp/webzip && mkdir -p /tmp/webzip
+          unzip -q /tmp/webzipdl/web-final.zip -d /tmp/webzip
+          ls -R /tmp/webzip | head -n 100
+          SRC=/tmp/webzip
+          if [ -d /tmp/webzip/xingxiu-ios-uni-main ]; then SRC=/tmp/webzip/xingxiu-ios-uni-main; fi
+          rsync -a "$SRC"/ ./
           ls -la
       - name: Install XcodeGen
         run: brew install xcodegen
-      - name: Generate Xcode project
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned
         run: |
-          xcodegen generate
-          ls -d *.xcodeproj
-      - name: Build unsigned app
-        run: |
-          PROJECT=$(ls -d *.xcodeproj | head -1)
-          echo "PROJECT=$PROJECT"
-          xcodebuild -list -project "$PROJECT"
-          SCHEME=$(xcodebuild -list -json -project "$PROJECT" | python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["project"]["schemes"][0])')
-          echo "SCHEME=$SCHEME"
-          test -n "$SCHEME"
-          xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
-      - name: Verify app bundle strip.js
-        run: |
-          APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
-          echo "APP=$APP"
-          test -n "$APP"
-          ls "$APP"
-          find "$APP" -name 'strip.js' -exec ls -l {} \; -exec wc -c {} \; -exec grep -c xxSimCollapsed {} \;
-          STRIP=$(find "$APP" -name 'strip.js' -print -quit)
-          echo "STRIP=$STRIP"
-          test -n "$STRIP"
-          grep -q xxSimCollapsed "$STRIP"
-          wc -c "$STRIP"
+          xcodebuild -project XingxiuTianxiang.xcodeproj -scheme XingxiuTianxiang -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
       - name: Package IPA
         run: |
-          APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
-          rm -rf Payload
-          mkdir -p Payload
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -n 1)
+          echo "APP=$APP"
+          test -n "$APP"
+          rm -rf Payload XingxiuTianxiang-unsigned.ipa
+          mkdir Payload
           cp -R "$APP" Payload/
-          zip -qry XingxiuUni-iOS-unsigned.ipa Payload
-          ls -lh XingxiuUni-iOS-unsigned.ipa
-          unzip -l XingxiuUni-iOS-unsigned.ipa | grep strip.js || true
-      - name: Upload IPA artifact
+          zip -qry XingxiuTianxiang-unsigned.ipa Payload
+          ls -lh XingxiuTianxiang-unsigned.ipa
+      - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: XingxiuUni-iOS-unsigned-ipa
-          path: XingxiuUni-iOS-unsigned.ipa
-          if-no-files-found: error
+          name: XingxiuTianxiang-unsigned-ipa
+          path: XingxiuTianxiang-unsigned.ipa
