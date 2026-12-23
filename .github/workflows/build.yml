@@ -16,19 +16,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download webzip-20261222 --pattern web.zip --dir /tmp/webzipdl
-          unzip -l /tmp/webzipdl/web.zip | head -100
+          unzip -l /tmp/webzipdl/web.zip | head -100 || true
           mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web.zip -d /tmp/webzip
           ls -la /tmp/webzip
-          find /tmp/webzip -maxdepth 2 | head -100
-          find /tmp/webzip -name '*.html' | head -50 || true
-          test -d /tmp/webzip/App
-          test -f /tmp/webzip/project.yml
-          ls /tmp/webzip/App | head -50
-          ls /tmp/webzip/App/WebRoot | head -50 || true
-          cat /tmp/webzip/project.yml
-          rsync -a --exclude '.github' --exclude '.git' /tmp/webzip/ ./
+          find /tmp/webzip -maxdepth 3 | head -100 || true
+          PROJECT_YML=$(find /tmp/webzip -maxdepth 3 -name project.yml -print -quit)
+          echo "PROJECT_YML=$PROJECT_YML"
+          test -n "$PROJECT_YML"
+          ROOT=$(dirname "$PROJECT_YML")
+          echo "ROOT=$ROOT"
+          test -d "$ROOT/App"
+          ls "$ROOT/App" | head -50 || true
+          ls "$ROOT/App/WebRoot" | head -50 || true
+          find "$ROOT" -name '*.html' | head -50 || true
+          cat "$ROOT/project.yml"
+          rsync -a --exclude '.github' --exclude '.git' "$ROOT"/ ./
           ls -la
-          ls App | head -50
+          ls App | head -50 || true
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -50,7 +54,7 @@ jobs:
           echo "$APP"
           test -n "$APP"
           ls "$APP"
-          find "$APP" -maxdepth 3 | head -100
+          find "$APP" -maxdepth 3 | head -100 || true
       - name: Package IPA
         run: |
           APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
