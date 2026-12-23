@@ -5,11 +5,11 @@ on:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Download final web zip
+      - name: Download final web zip and verify
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -21,18 +21,23 @@ jobs:
           MD5=$(md5 -q /tmp/webzip/web-final.zip)
           echo "md5=$MD5"
           test "$MD5" = "325a9834c046310547244518b626e73b"
-          rm -rf WebRoot
-          mkdir -p WebRoot
-          unzip -q /tmp/webzip/web-final.zip -d WebRoot
+          rm -rf /tmp/snapshot
+          mkdir -p /tmp/snapshot
+          unzip -q /tmp/webzip/web-final.zip -d /tmp/snapshot
+          ls /tmp/snapshot | head
+          test -f /tmp/snapshot/index.html
+          rsync -a --delete /tmp/snapshot/ WebRoot/
           ls WebRoot | head
-          test -f WebRoot/index.html
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate project
         run: xcodegen generate
       - name: Build unsigned app
         run: |
-          xcodebuild -project XingxiuTianxiang.xcodeproj -scheme XingxiuTianxiang -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+          PROJ=$(ls -d *.xcodeproj | head -1)
+          echo "PROJ=$PROJ"
+          SCHEME=XingxiuUniApp
+          xcodebuild -project "$PROJ" -scheme "$SCHEME" -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
       - name: Package unsigned IPA
         run: |
           APP=$(find build -name '*.app' -type d | head -1)
