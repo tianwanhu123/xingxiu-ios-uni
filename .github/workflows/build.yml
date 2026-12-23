@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on:  macos-26-intel
+    runs-on: macos-26-intel
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -16,9 +16,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release download webzip-20261222 --pattern web.zip --dir /tmp/webzipdl
+          unzip -l /tmp/webzipdl/web.zip | head -100
           mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web.zip -d /tmp/webzip
-          SRC=$(find /tmp/webzip -name index.html -print -quit | xargs dirname)
+          find /tmp/webzip -maxdepth 3 | head -100
+          INDEX=$(find /tmp/webzip -name index.html -print -quit)
+          echo "INDEX=$INDEX"
+          test -n "$INDEX"
+          SRC=$(dirname "$INDEX")
           echo "SRC=$SRC"
+          test -n "$SRC"
+          test -f "$SRC/index.html"
+          case "$SRC" in /tmp/webzip|/tmp/webzip/*) ;; *) echo "SRC outside /tmp/webzip: $SRC"; exit 1;; esac
           ls "$SRC" | head -50
           rsync -a --delete "$SRC"/ WebRoot/
           ls WebRoot | head -50
@@ -28,7 +36,7 @@ jobs:
         run: xcodegen generate
       - name: Build unsigned app
         run: |
-          xcodebuild -project XingxiuUni.xcodeproj -scheme XingxiuUni -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          xcodebuild -project XingxiuUni.xcodeproj -scheme XingxiuUni -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
       - name: Verify WebRoot in app bundle
         run: |
           APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
