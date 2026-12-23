@@ -15,9 +15,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release download webzip-20261222 --pattern web-new.zip --dir /tmp/webzipdl
-          unzip -l /tmp/webzipdl/web-new.zip | head -100 || true
-          mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web-new.zip -d /tmp/webzip
+          gh release download webzip-20261222 --pattern web-final.zip --dir /tmp/webzipdl
+          ls -l /tmp/webzipdl/web-final.zip
+          SIZE=$(stat -f%z /tmp/webzipdl/web-final.zip)
+          echo "SIZE=$SIZE"
+          test "$SIZE" = "42556819"
+          MD5=$(md5 -q /tmp/webzipdl/web-final.zip)
+          echo "MD5=$MD5"
+          test "$MD5" = "04733ed8006d72ced9d2618b39a3e5b5"
+          unzip -l /tmp/webzipdl/web-final.zip | head -100 || true
+          mkdir -p /tmp/webzip && unzip -oq /tmp/webzipdl/web-final.zip -d /tmp/webzip
           ls -la /tmp/webzip
           find /tmp/webzip -maxdepth 3 | head -100 || true
           PROJECT_YML=$(find /tmp/webzip -maxdepth 3 -name project.yml -print -quit)
@@ -28,11 +35,10 @@ jobs:
           test -d "$ROOT/App"
           ls "$ROOT/App" | head -50 || true
           ls "$ROOT/App/WebRoot" | head -50 || true
-          find "$ROOT" -name '*.html' | head -50 || true
+          find "$ROOT" -name 'strip.js' -exec ls -l {} \; -exec grep -l xxSimCollapsed {} \;
           cat "$ROOT/project.yml"
           rsync -a --exclude '.github' --exclude '.git' "$ROOT"/ ./
           ls -la
-          ls App | head -50 || true
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate Xcode project
@@ -48,13 +54,18 @@ jobs:
           echo "SCHEME=$SCHEME"
           test -n "$SCHEME"
           xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
-      - name: Verify app bundle
+      - name: Verify app bundle strip.js
         run: |
           APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
-          echo "$APP"
+          echo "APP=$APP"
           test -n "$APP"
           ls "$APP"
-          find "$APP" -maxdepth 3 | head -100 || true
+          find "$APP" -name 'strip.js' -exec ls -l {} \; -exec wc -c {} \; -exec grep -c xxSimCollapsed {} \;
+          STRIP=$(find "$APP" -name 'strip.js' -print -quit)
+          echo "STRIP=$STRIP"
+          test -n "$STRIP"
+          grep -q xxSimCollapsed "$STRIP"
+          wc -c "$STRIP"
       - name: Package IPA
         run: |
           APP=$(find build/Build/Products -name "*.app" -maxdepth 3 | head -1)
@@ -63,6 +74,7 @@ jobs:
           cp -R "$APP" Payload/
           zip -qry XingxiuUni-iOS-unsigned.ipa Payload
           ls -lh XingxiuUni-iOS-unsigned.ipa
+          unzip -l XingxiuUni-iOS-unsigned.ipa | grep strip.js || true
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
