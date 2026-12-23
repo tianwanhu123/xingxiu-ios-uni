@@ -1,0 +1,51 @@
+name: Build unsigned IPA alt14
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download final web zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download webzip-20261223-final --pattern 'web-final.zip' --dir /tmp/webzip
+          ls -lh /tmp/webzip/web-final.zip
+          SIZE=$(stat -f%z /tmp/webzip/web-final.zip)
+          echo "size=$SIZE"
+          test "$SIZE" = "42606025"
+          MD5=$(md5 -q /tmp/webzip/web-final.zip)
+          echo "md5=$MD5"
+          test "$MD5" = "325a9834c046310547244518b626e73b"
+          rm -rf WebRoot
+          mkdir -p WebRoot
+          unzip -q /tmp/webzip/web-final.zip -d WebRoot
+          ls WebRoot | head
+          test -f WebRoot/index.html
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project XingxiuTianxiang.xcodeproj -scheme XingxiuTianxiang -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package unsigned IPA
+        run: |
+          APP=$(find build -name '*.app' -type d | head -1)
+          echo "APP=$APP"
+          test -n "$APP"
+          rm -rf Payload XingxiuTianxiang-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry XingxiuTianxiang-unsigned.ipa Payload
+          ls -lh XingxiuTianxiang-unsigned.ipa
+          unzip -l XingxiuTianxiang-unsigned.ipa | head -30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: XingxiuTianxiang-unsigned-ipa
+          path: XingxiuTianxiang-unsigned.ipa
+          if-no-files-found: error
